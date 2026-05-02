@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Choices in the Margins: A Literary Adventure</title>
+<style>
+  :root {
+    --bg: #1a1a1a;
+    --bg-card: #2a2a2a;
+    --bg-card-hover: #3a3a3a;
+    --text: #f4ead5;
+    --text-dim: #c8bfa8;
+    --accent: #d4a857;
+    --border: #3d3d3d;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: Georgia, "Times New Roman", serif;
+    min-height: 100vh;
+  }
+  .container {
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 60px 24px 80px;
+  }
+  h1 {
+    text-align: center;
+    font-size: 2.6rem;
+    margin: 0 0 16px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+  }
+  .subtitle {
+    text-align: center;
+    color: var(--text-dim);
+    font-style: italic;
+    margin-bottom: 50px;
+    font-size: 1.05rem;
+  }
+  h2 {
+    text-align: center;
+    font-size: 1.6rem;
+    margin: 40px 0 28px;
+    font-weight: 700;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 14px;
+    margin-bottom: 30px;
+  }
+  .choice-btn, .book-btn, .char-btn {
+    background: var(--bg-card);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 16px 18px;
+    font-family: inherit;
+    font-size: 1rem;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    text-align: center;
+    line-height: 1.4;
+  }
+  .choice-btn:hover, .book-btn:hover, .char-btn:hover {
+    background: var(--bg-card-hover);
+    border-color: var(--accent);
+  }
+  .choice-btn:active, .book-btn:active, .char-btn:active {
+    transform: scale(0.99);
+  }
+  .book-btn {
+    padding: 28px 20px;
+    font-size: 1.15rem;
+    font-weight: 700;
+  }
+  .book-btn .book-author {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 400;
+    font-style: italic;
+    color: var(--text-dim);
+    margin-top: 6px;
+  }
+  .char-btn {
+    padding: 22px 16px;
+    font-size: 1.05rem;
+  }
+  .char-btn .char-desc {
+    display: block;
+    font-size: 0.8rem;
+    font-style: italic;
+    color: var(--text-dim);
+    margin-top: 6px;
+    line-height: 1.3;
+  }
+  .scene {
+    background: var(--bg-card);
+    padding: 32px 36px;
+    border-radius: 6px;
+    border-left: 3px solid var(--accent);
+    margin-bottom: 24px;
+    font-size: 1.05rem;
+    line-height: 1.7;
+  }
+  .scene p { margin: 0 0 14px; }
+  .scene p:last-child { margin-bottom: 0; }
+  .scene .scene-label {
+    color: var(--accent);
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    font-style: normal;
+    margin-bottom: 14px;
+    display: block;
+  }
+  .ending {
+    border-left-color: var(--accent);
+    background: linear-gradient(135deg, #2a2a2a 0%, #322a1f 100%);
+  }
+  .ending .scene-label { color: var(--accent); }
+  .ending-title {
+    font-size: 1.3rem;
+    font-weight: 700;
+    margin-bottom: 16px;
+    color: var(--accent);
+  }
+  .nav {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 30px;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .nav button {
+    background: transparent;
+    color: var(--text-dim);
+    border: 1px solid var(--border);
+    padding: 10px 18px;
+    font-family: inherit;
+    font-size: 0.95rem;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: all 0.15s;
+  }
+  .nav button:hover {
+    color: var(--text);
+    border-color: var(--accent);
+  }
+  .breadcrumb {
+    color: var(--text-dim);
+    font-size: 0.9rem;
+    text-align: center;
+    margin-bottom: 24px;
+    font-style: italic;
+  }
+  .footer-note {
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 0.85rem;
+    margin-top: 60px;
+    font-style: italic;
+    line-height: 1.6;
+  }
+  @media (max-width: 600px) {
+    h1 { font-size: 1.9rem; }
+    .container { padding: 40px 18px 60px; }
+    .scene { padding: 22px 22px; }
+  }
+</style>
+</head>
+<body>
+<div class="container" id="app"></div>
+
+<script>
+// =====================================================================
+// STORY DATA
+// Each character has 3 decisions, each leading to one of multiple endings.
+// Decisions follow canonical events from the source texts.
+// =====================================================================
+
+const BOOKS = {
+  piano_lesson: {
+    title: "The Piano Lesson",
+    author: "August Wilson",
+    description: "Pittsburgh, 1936. A family piano carved with the faces of enslaved ancestors becomes the battleground for what the past is owed.",
+    characters: ["boy_willie", "berniece", "doaker", "lymon"]
+  },
+  there_there: {
+    title: "There There",
+    author: "Tommy Orange",
+    description: "Oakland, present day. Twelve lives spiral toward the Big Oakland Powwow, where heritage, violence, and chance collide.",
+    characters: ["tony", "orvil"]
+  },
+  woman_warrior: {
+    title: "The Woman Warrior",
+    author: "Maxine Hong Kingston",
+    description: "Memory, myth, and the talk-stories of Chinese-American girlhood. Where silence is inheritance and speech is rebellion.",
+    characters: ["maxine", "fa_mu_lan", "brave_orchid", "moon_orchid"]
+  }
+};
+
+const CHARACTERS = {
+  // ============ THE PIANO LESSON ============
+  boy_willie: {
+    name: "Boy Willie",
+    book: "piano_lesson",
+    description: "Sharecropper from Mississippi, hungry to buy Sutter's land",
+    intro: "You've driven a truck full of watermelons up from Mississippi, and underneath the scheme is a single goal: sell the family piano and buy the hundred acres Sutter's family worked your ancestors on. Berniece won't part with it. Sutter's ghost is in the house upstairs. The piano is right there in the parlor.",
+    decisions: [
+      {
+        prompt: "Berniece refuses outright. Doaker is staying neutral. Lymon is wavering. What's your move?",
+        options: [
+          { text: "Try to reason with Berniece — explain what the land would mean.", next: 1, key: "reason" },
+          { text: "Start measuring the piano to move it. Force the question.", next: 1, key: "force" },
+          { text: "Go find the buyer Lymon mentioned and bring him here tonight.", next: 1, key: "buyer" }
+        ]
+      },
+      {
+        scenes: {
+          reason: "You sit down with Berniece at the kitchen table. You tell her about Papa Boy Charles, about the land that took his life, about how Sutter's ghost falling down that well wasn't an accident — it was justice, and now justice owes you a hundred acres. She listens. She doesn't agree. But for the first time she doesn't walk out.",
+          force: "You and Lymon get under the piano and start measuring. Berniece comes down the stairs with Crawley's pistol. The room goes still. Doaker steps between you.",
+          buyer: "You bring the white man back to the house to look at the piano. He runs his hand along the carvings — your grandfather's wife, your father, the whole family history cut into the wood. He names a price higher than you expected. Berniece is upstairs and doesn't know yet."
+        },
+        prompt: "Sutter's ghost makes itself known. The temperature drops. Something moves upstairs. What do you do?",
+        options: [
+          { text: "Go up there and fight him. This is the Ghosts of the Yellow Dog's work, and you're not afraid.", next: 2, key: "fight" },
+          { text: "Stay downstairs. The piano is what matters. Don't get distracted.", next: 2, key: "ignore" },
+          { text: "Ask Berniece to play. Only the piano can call the ancestors.", next: 2, key: "ask_play" }
+        ]
+      },
+      {
+        scenes: {
+          fight: "You charge up the stairs hollering. The fight is real — furniture moving, you thrown against walls, a sound like wind in a house with all the windows shut. You don't win. But you don't lose either. You come back down breathing hard, and the house is quiet.",
+          ignore: "You stay focused on the piano. But the ghost doesn't stay focused on you. Berniece is upstairs alone with it.",
+          ask_play: "You shout up the stairs for Berniece to play. She doesn't answer. The ghost is louder than your voice."
+        },
+        prompt: "It's the final hour. The truck leaves at dawn. The piano is still in the parlor. Final choice:",
+        options: [
+          { text: "Take the piano anyway. Berniece will forgive you when you own that land.", ending: "willie_take" },
+          { text: "Leave without it. Some things aren't worth the cost of family.", ending: "willie_leave" },
+          { text: "Wait. Let Berniece decide. Whatever she chooses, you'll live with.", ending: "willie_wait" }
+        ]
+      }
+    ],
+    endings: {
+      willie_take: {
+        title: "The Land",
+        text: "You and Lymon get the piano on the truck before sunrise. Berniece doesn't speak to you when you leave. You make it back to Mississippi. You buy Sutter's land with the money. You stand on it the first morning and the dirt feels like nothing. The piano is gone, sold to a man who doesn't know whose faces are carved into it. You own a hundred acres and you're alone on them. Wilson's question: was it worth it?"
+      },
+      willie_leave: {
+        title: "The Truck Heading South",
+        text: "You drive back to Mississippi with the watermelon money and nothing else. Sutter's land goes to someone else. You sharecrop another season. But when you think of Berniece at the piano — playing it, finally, calling the names — you understand something you couldn't have bought with any acreage. The past wasn't yours to sell."
+      },
+      willie_wait: {
+        title: "Berniece at the Keys",
+        text: "You wait. And then you hear it — the piano, after years of silence. Berniece is playing, calling the names: Mama Berniece, Mama Esther, Papa Boy Charles. The ghost upstairs gives way. You and Berniece don't agree about the piano, you never will. But you leave for Mississippi knowing the ancestors are awake, and that's a thing no land can buy."
+      }
+    }
+  },
+
+  berniece: {
+    name: "Berniece",
+    book: "piano_lesson",
+    description: "Widow, mother, keeper of the piano — and its silence",
+    intro: "Eleven years a widow. You haven't touched the piano since your mother died playing it. Avery wants to marry you. Boy Willie has shown up in the middle of the night with plans to sell the only thing your father died for. Sutter's ghost is in the house. Your daughter Maretha is upstairs sleeping.",
+    decisions: [
+      {
+        prompt: "Avery proposes again. He has a church now. He wants you to bless the house, drive the ghost out, and marry him.",
+        options: [
+          { text: "Accept. You can't carry this alone forever.", next: 1, key: "accept_avery" },
+          { text: "Refuse. He doesn't understand what the piano is.", next: 1, key: "refuse_avery" },
+          { text: "Tell him to bless the house, but don't answer the marriage question yet.", next: 1, key: "delay" }
+        ]
+      },
+      {
+        scenes: {
+          accept_avery: "You tell Avery yes. He's relieved, and so are you, in a way — to lay down the weight of the house, the piano, the ghost. But that night, when Boy Willie starts measuring the piano, you realize accepting Avery hasn't made the question go away.",
+          refuse_avery: "You tell Avery no. He doesn't fight you on it. He says he'll come bless the house anyway. You watch him leave and feel something both lighter and lonelier.",
+          delay: "You ask Avery for time. He agrees. The blessing is set for tomorrow. But Boy Willie isn't waiting for tomorrow."
+        },
+        prompt: "You catch Boy Willie and Lymon trying to move the piano. You go for Crawley's pistol.",
+        options: [
+          { text: "Point the gun. Make him stop. The piano stays.", next: 2, key: "gun" },
+          { text: "Put the gun down. Try to make him understand what he's selling.", next: 2, key: "talk" },
+          { text: "Tell him to take it. You never play it anyway. Let it go.", next: 2, key: "release" }
+        ]
+      },
+      {
+        scenes: {
+          gun: "The gun is in your hand. Doaker is between you. Maretha is on the stairs. Boy Willie is daring you. The room is louder than it's ever been — and then Sutter's ghost is louder than all of you.",
+          talk: "You tell him about the names. Mama Ola at the keys for seventeen years polishing them with her tears. Papa Boy Charles burned alive in the boxcar for stealing it back. Boy Willie listens. He doesn't agree. But the ghost is rising upstairs and there's no time to finish the argument.",
+          release: "You say it: take it. The words surprise you. But before Boy Willie can answer, the house shakes. Sutter's ghost won't be sold and won't be moved."
+        },
+        prompt: "Sutter's ghost is wrestling Boy Willie at the top of the stairs. Avery's blessing is failing. The piano is in front of you. Final choice:",
+        options: [
+          { text: "Sit down at the piano. Play. Call the ancestors by name.", ending: "berniece_play" },
+          { text: "Run upstairs to help Boy Willie fight the ghost yourself.", ending: "berniece_fight" },
+          { text: "Take Maretha and leave the house. Whatever happens here is not for her to see.", ending: "berniece_leave" }
+        ]
+      }
+    ],
+    endings: {
+      berniece_play: {
+        title: "I Want You to Help Me",
+        text: "Your hands find the keys. The song comes out of you in pieces — Mama Berniece, Mama Esther, Papa Boy Charles, Mama Ola. You call them and they answer. The ghost upstairs gives way. The piano, silent for so long, has done what it was made for: the dead are speaking, and the living are not alone. You don't know yet what you'll do with the piano tomorrow. But tonight you played it, and that's the inheritance no one can sell."
+      },
+      berniece_fight: {
+        title: "The Stairs",
+        text: "You run up the stairs. You find Boy Willie alone — the ghost has thrown him through the wall. You drag him out. He's breathing. The piano sits silent downstairs. You saved your brother, but the ancestors stayed quiet, and the house feels heavier than before. Some questions can't be answered with courage alone."
+      },
+      berniece_leave: {
+        title: "The Door",
+        text: "You take Maretha by the hand and walk her out into the Pittsburgh dawn. Behind you the house goes quiet — you don't know if Boy Willie won, lost, or made off with the piano. You decide it doesn't matter. Maretha will not grow up haunted. But years later, you'll wonder if you taught her the wrong lesson: that the past is something you walk away from, instead of something you sit down at and play."
+      }
+    }
+  },
+
+  doaker: {
+    name: "Doaker",
+    book: "piano_lesson",
+    description: "Uncle, railroad man, keeper of the family history",
+    intro: "You've worked the railroad twenty-seven years. You've seen this fight coming since Berniece moved in. You know the whole story of the piano — Sutter's grandfather trading away your great-grandmother and her son for it, Papa Boy Charles stealing it back, dying for it. Tonight your nephew wants to sell it. Tonight your niece wants to keep it silent. You've stayed out of family business your whole life.",
+    decisions: [
+      {
+        prompt: "Boy Willie asks you straight: who owns the piano?",
+        options: [
+          { text: "Tell the whole story — every name, every death. Let them decide knowing the full weight.", next: 1, key: "tell_all" },
+          { text: "Say it belongs to Berniece. End the argument with one sentence.", next: 1, key: "side_berniece" },
+          { text: "Say it belongs to all of you. Refuse to take a side.", next: 1, key: "neutral" }
+        ]
+      },
+      {
+        scenes: {
+          tell_all: "You tell it all — the trade, the slavery, the carvings your great-grandfather Willie Boy made into the wood, Papa Boy Charles in the boxcar, the Ghosts of the Yellow Dog. The room is silent when you finish. Boy Willie still wants to sell. Berniece still won't sell. But now the silence between them has weight.",
+          side_berniece: "You say it: the piano is Berniece's. Boy Willie argues. He's right that he has a claim. But you said what you said. Berniece looks at you with something like gratitude and something like a burden you've handed her alone.",
+          neutral: "You say it belongs to all of you. Boy Willie takes that as permission. Berniece takes it as betrayal. By staying neutral you've satisfied no one — and you suspect that's the cost of every neutrality you've ever chosen."
+        },
+        prompt: "Wining Boy shows up drunk, broke, wanting to stay. He used to play the piano when Mama Ola was alive. He has feelings about all this.",
+        options: [
+          { text: "Let him stay. He's family, and he might say something Boy Willie and Berniece need to hear.", next: 2, key: "include" },
+          { text: "Send him to bed. This isn't his fight.", next: 2, key: "exclude" },
+          { text: "Ask him to play the piano. Maybe music is what this house needs.", next: 2, key: "music" }
+        ]
+      },
+      {
+        scenes: {
+          include: "Wining Boy stays. He tells stories — about the Ghosts of the Yellow Dog, about Mama Ola wearing her fingers raw at the keys. He's drunk and grandiose, but the family history is in him too, and tonight that matters.",
+          exclude: "You send Wining Boy upstairs. He goes without much fight. Later you'll wonder if his voice would have changed what came next.",
+          music: "Wining Boy sits at the piano and plays. The first music in this house in years. Even Boy Willie stops talking. For three minutes there's no fight — just the sound of what the piano is for."
+        },
+        prompt: "Sutter's ghost is taking the house. Avery's blessing has failed. Boy Willie is going up the stairs to fight. Final choice:",
+        options: [
+          { text: "Go up with Boy Willie. He's your blood, and no man fights a ghost alone.", ending: "doaker_with_willie" },
+          { text: "Stay downstairs with Berniece and Maretha. Protect the living.", ending: "doaker_with_berniece" },
+          { text: "Sit at the kitchen table and let the family settle this themselves. You've said what you can say.", ending: "doaker_witness" }
+        ]
+      }
+    ],
+    endings: {
+      doaker_with_willie: {
+        title: "Up the Stairs",
+        text: "You go up with Boy Willie. The two of you against the ghost. You don't win it — but you don't lose either, and Boy Willie is alive at the end of it because you were behind him. When Berniece finally plays the piano, you hear it from the upstairs hall, and you cry without knowing why. You spent a life staying out of it. The one time you didn't, it was the right time."
+      },
+      doaker_with_berniece: {
+        title: "Downstairs",
+        text: "You stand with Berniece and Maretha. You don't go up. Boy Willie comes down bruised but alive. Berniece plays the piano. The ghost gives way. You realize that being the keeper of the history was never neutral — it was always a choice to keep the house standing, and tonight, you chose well."
+      },
+      doaker_witness: {
+        title: "The Table",
+        text: "You stay at the kitchen table. You hear the fight upstairs. You hear Berniece begin to play. You don't move. You decide that your job, your whole life, was to remember — not to intervene. The piano calls the ancestors, the ghost retreats, and the family survives. You poured another cup of coffee. The railroad runs at six. The story goes on."
+      }
+    }
+  },
+
+  lymon: {
+    name: "Lymon",
+    book: "piano_lesson",
+    description: "Boy Willie's friend, on the run from a Mississippi sheriff",
+    intro: "You came up to Pittsburgh with Boy Willie hauling watermelons because you can't go back to Mississippi. The law is looking for you down there. You've got a few dollars in your pocket and a silk suit Wining Boy sold you. You don't have a plan past tonight. Boy Willie wants to sell the piano. Berniece is something you can't stop looking at.",
+    decisions: [
+      {
+        prompt: "Boy Willie asks you to help him move the piano. It's the deal — half the money for half the work.",
+        options: [
+          { text: "Help him. He's your friend and you're broke.", next: 1, key: "help" },
+          { text: "Refuse. The way Berniece looks at it, you don't want any part.", next: 1, key: "refuse" },
+          { text: "Tell him you'll do it tomorrow. Buy yourself a night.", next: 1, key: "delay" }
+        ]
+      },
+      {
+        scenes: {
+          help: "You and Boy Willie size up the piano. It's heavy. The carvings are something you'd never noticed before — faces, names, a whole family in the wood. You start to wonder what you're really moving.",
+          refuse: "You tell Boy Willie no. He's surprised. He calls you a fool. But Berniece looks at you for a half-second longer than usual, and you decide the silk suit was worth less than that look.",
+          delay: "You tell him tomorrow. Boy Willie agrees, irritated. You buy yourself a night, but you know tomorrow is coming."
+        },
+        prompt: "You're alone with Berniece in the kitchen. She's surprised you exist as a person separate from her brother's plans.",
+        options: [
+          { text: "Tell her how you feel. Honestly. You may never see her again.", next: 2, key: "confess" },
+          { text: "Talk about Mississippi. Let her know you, not just Boy Willie's shadow.", next: 2, key: "share" },
+          { text: "Keep it polite. She's grieving and you're a guest in her house.", next: 2, key: "polite" }
+        ]
+      },
+      {
+        scenes: {
+          confess: "You tell her. You hold up the bottle of perfume Wining Boy sold you and you offer it. She takes it. She doesn't say yes to anything. But she doesn't say no either, and she lets you kiss her, and for one minute Pittsburgh is a place you could live.",
+          share: "You tell her about Mississippi — about the law, about your mother, about why you can't go back. She listens. She tells you a little about Crawley. Two strangers in a kitchen, equal for one conversation. It's not love. But it's the first honest thing tonight.",
+          polite: "You stay polite. You ask about Maretha. You compliment the kitchen. Berniece is grateful in a small way for the politeness, but you walk out of the kitchen knowing you missed something."
+        },
+        prompt: "The ghost is rising. Boy Willie is going up to fight. The piano sits in the parlor. You have to decide what tonight made you. Final choice:",
+        options: [
+          { text: "Stay in Pittsburgh. Don't go back to Mississippi. Build something new here.", ending: "lymon_stay" },
+          { text: "Drive back south with Boy Willie. The law might've forgotten by now.", ending: "lymon_south" },
+          { text: "Take the truck and go somewhere neither of them knows. Disappear.", ending: "lymon_vanish" }
+        ]
+      }
+    ],
+    endings: {
+      lymon_stay: {
+        title: "Pittsburgh",
+        text: "You stay. Boy Willie heads south without you. You take a job at the steel mill. Years later you have a small apartment, a job foreman, a woman who isn't Berniece but who reminds you of the moment in the kitchen. You drove watermelons north and accidentally drove yourself into a different life. The South receded. The silk suit wore out. You were never the hero of anybody's story but your own, and that turned out to be enough."
+      },
+      lymon_south: {
+        title: "The Road Back",
+        text: "You ride south with Boy Willie at dawn. Whether the piano is in the truck or not, you're in it, and Mississippi is still where the law is. Boy Willie doesn't notice you're quiet the whole drive. You're thinking about a kitchen and a bottle of perfume. Some choices you only understand later."
+      },
+      lymon_vanish: {
+        title: "Gone",
+        text: "You take the truck while they're upstairs fighting the ghost. You drive west. Chicago first, then further. You change your name twice. You never find out what happened with the piano, with Berniece, with Boy Willie's land. You become someone Wilson never wrote — a man who simply stepped out of the story. Free, lonely, and uncertain forever whether you escaped or just ran."
+      }
+    }
+  },
+
+  // ============ THERE THERE ============
+  tony: {
+    name: "Tony Loneman",
+    book: "there_there",
+    description: "Twenty-one, marked by 'the Drome,' tangled in Octavio's plan",
+    intro: "You see the Drome in the mirror — fetal alcohol syndrome, the thing that makes people look at you and then look away. Octavio has a plan: 3D-printed plastic guns through the metal detector, robbery at the Big Oakland Powwow, prize money in the cashbox. You're the one who walks the guns in. You're not stupid. You know what this is.",
+    decisions: [
+      {
+        prompt: "Octavio gives you the plastic gun pieces. The powwow is in three days. Your grandmother Maxine is sick. The rent is late.",
+        options: [
+          { text: "Take the pieces. Walk them in. The money is real and you need it.", next: 1, key: "in" },
+          { text: "Take the pieces. But start thinking about how to get out before it happens.", next: 1, key: "doubt" },
+          { text: "Refuse. Tell Octavio to find someone else. Live with what comes after.", next: 1, key: "out" }
+        ]
+      },
+      {
+        scenes: {
+          in: "You take the pieces home. You hide them under the floorboard. You practice walking calm — through doors, past mirrors. You tell yourself this is who you are now: someone with a job to do.",
+          doubt: "You take the pieces. But every night you turn them over in your hands and feel something wrong. You haven't told Octavio yet. You haven't decided yet. The powwow is coming.",
+          out: "You tell Octavio no. He laughs at first, then doesn't. He says he'll find someone. He says you owe him. You walk home knowing you've made an enemy and saved something — you don't know what yet."
+        },
+        prompt: "The day before the powwow, you go to dance practice. The regalia is beautiful. The drum is calling. Your cousin Orvil is there, dancing for the first time. You realize: the powwow is yours too, not just Octavio's.",
+        options: [
+          { text: "Dance. Forget the plan for one afternoon. Be in your body, in the regalia, as yourself.", next: 2, key: "dance" },
+          { text: "Stay focused. Watch the layout. Memorize the exits. The regalia is camouflage now.", next: 2, key: "focus" },
+          { text: "Find Octavio and tell him what you're feeling. Maybe he'll let you out.", next: 2, key: "talk" }
+        ]
+      },
+      {
+        scenes: {
+          dance: "You dance. The regalia is your grandfather's. The drum is louder than Octavio's voice in your head. For the first time in your life you understand what powwow means — not pageant, not performance, but the place where your body remembers what your mind never learned.",
+          focus: "You map it. You count steps. You memorize where the cash is. You hate yourself for it but you do it.",
+          talk: "Octavio listens for thirty seconds. Then he tells you what happens to people who back out. You leave the meeting smaller than you came in."
+        },
+        prompt: "The powwow morning. The metal detector. The guns in your bag. The cashbox in the security room. Final choice:",
+        options: [
+          { text: "Walk it through. Do the job. You're already in this far.", ending: "tony_through" },
+          { text: "Drop the bag in a trashcan on the way in. Walk away from all of it.", ending: "tony_drop" },
+          { text: "Tell security. Confess. Take whatever comes — for yourself, for the people inside.", ending: "tony_confess" }
+        ]
+      }
+    ],
+    endings: {
+      tony_through: {
+        title: "The Drum",
+        text: "You walk the guns in. The robbery happens. Bullets, not plastic, are fired. You're hit. You're on the powwow floor, the drum still going somewhere far away, and what you see at the end is not Octavio, not the cashbox — it's the regalia, your grandfather's, on a kid who was dancing. Orange ends Tony's story this way. You knew, walking in, that something like this was the price. You paid it for nothing."
+      },
+      tony_drop: {
+        title: "The Trashcan",
+        text: "You drop the bag. You walk into the powwow empty-handed. Octavio's plan collapses without the guns inside. He'll come for you later — maybe tomorrow, maybe never. But today the drum is going and Orvil is dancing and no one dies. You don't know what you've saved, only that it was worth saving. The Drome is still in the mirror. But today, just today, it isn't the only thing about you."
+      },
+      tony_confess: {
+        title: "The Security Room",
+        text: "You tell security. They detain you. The powwow happens without violence. Octavio is arrested. You go to county jail. You'll do time. Maxine visits you. She doesn't say she's proud, but she comes every week. You sit in a cell knowing you traded years of your life for the lives of people you'd never met dancing in regalia you'd helped sew. You decide that's a fair trade. Some days you even believe it."
+      }
+    }
+  },
+
+  orvil: {
+    name: "Orvil Red Feather",
+    book: "there_there",
+    description: "Fourteen, raised by his great-aunt, dancing for the first time",
+    intro: "You found regalia in the closet. You've been teaching yourself to dance off YouTube videos in front of the mirror. Opal raised you and your brothers but won't talk about being Indian — she says you don't get to claim what you didn't grow up in. There are spider legs coming out of your leg, you swear it. The Big Oakland Powwow is in a week. You signed up to dance.",
+    decisions: [
+      {
+        prompt: "Opal finds the regalia. She's furious — not at the dancing, but at you taking something without asking, something she'd hidden for a reason.",
+        options: [
+          { text: "Apologize. Put the regalia away. Don't dance.", next: 1, key: "obey" },
+          { text: "Push back. Ask her why she hid it. Demand to know what she's afraid of.", next: 1, key: "push" },
+          { text: "Say nothing. Take the regalia anyway. She can't stop you.", next: 1, key: "defy" }
+        ]
+      },
+      {
+        scenes: {
+          obey: "You put it back. But that night you can't sleep. You realize obeying Opal means agreeing that being Indian is something you can't have, and you don't agree. You're going to dance anyway. You just haven't told her yet.",
+          push: "Opal doesn't answer. She walks out of the room. Later, she leaves a photograph on your bed — her, your grandmother Jacquie, the two of them as girls at Alcatraz during the occupation. You understand, without her saying it, what she's been protecting and what she's been afraid of.",
+          defy: "You hide the regalia at a friend's house. Opal stops talking to you for two days. The silence is louder than any fight. But you've made the decision: the powwow is yours."
+        },
+        prompt: "The spider legs. You pulled three of them out of your calf. Loother and Lony think you're making it up. But you know what they are — you've heard the talk-stories, you've read online, you know they mean something.",
+        options: [
+          { text: "Take it as a sign. The ancestors are saying yes. Dance harder.", next: 2, key: "sign" },
+          { text: "Take it as a warning. Something is wrong. Don't dance.", next: 2, key: "warning" },
+          { text: "Tell Opal. She'll know what it means.", next: 2, key: "tell" }
+        ]
+      },
+      {
+        scenes: {
+          sign: "You take it as a sign. You practice harder. You pierce your ears with safety pins so the regalia hangs right. You're going to be ready.",
+          warning: "You consider not going. But not going feels worse than whatever the warning is. You decide to dance, but cautiously — to hold something back.",
+          tell: "Opal listens for a long time. Then she tells you about her own visions, about Jacquie, about the things in their family that come up through the legs and out through the mouth. She says: dance carefully. The ancestors are listening, and not all of them are kind."
+        },
+        prompt: "Powwow day. You're in regalia. The drum starts. You step into the arena. And then — gunshots. Final choice:",
+        options: [
+          { text: "Run. Get out. Survive. You can dance another day.", ending: "orvil_run" },
+          { text: "Keep dancing. The drum is still going. This is what you came for.", ending: "orvil_dance" },
+          { text: "Find Loother and Lony. Get them out before yourself.", ending: "orvil_brothers" }
+        ]
+      }
+    ],
+    endings: {
+      orvil_run: {
+        title: "The Parking Lot",
+        text: "You run. The regalia is heavy, but you make it out. You find Loother and Lony in the parking lot. You're alive. People didn't make it out. Tony Loneman didn't. You'll dance again — at smaller powwows, away from cameras, away from chaos. Opal will hold you when you get home and won't say anything. The spider legs were a warning, and you listened. You'll spend the rest of your life wondering if listening was the same as flinching."
+      },
+      orvil_dance: {
+        title: "The Drum, Still Going",
+        text: "You dance. You're shot. Orange ends the book here, on the line — were you hit, were you alive, were you dancing or falling. The reader doesn't get to know. Neither do you. What you know is the drum was going and you were in it and your grandfather's regalia was on you and that, whatever happens next, you became what you were meant to become for one moment in front of all those people. The ancestors saw."
+      },
+      orvil_brothers: {
+        title: "Loother and Lony",
+        text: "You find Loother. You find Lony. You push them out the side door. You go back for your regalia and a bullet finds you. You die in the corridor with the powwow drum still going behind you. Loother and Lony grow up. They tell their kids about the brother who got them out. You become what Opal was always afraid you'd become — a story instead of a boy. But your brothers are alive, and the dance, in some small way, did what dances do."
+      }
+    }
+  },
+
+  // ============ THE WOMAN WARRIOR ============
+  maxine: {
+    name: "Maxine",
+    book: "woman_warrior",
+    description: "The narrator: Chinese-American girl, learning when to speak",
+    intro: "You're in elementary school. The American teachers think you're retarded because you don't speak. Your mother cut your frenum when you were a baby — to free your tongue, she says, or to silence it, you can't tell which. There's another quiet Chinese girl in the bathroom, and you know exactly why she doesn't talk, because you don't either. Your mother's talk-stories fill your head. You don't know which are true.",
+    decisions: [
+      {
+        prompt: "The quiet girl is alone in the bathroom. You corner her. You want her to speak — for her, for you, you can't tell which.",
+        options: [
+          { text: "Pull her hair. Pinch her cheeks. Make her talk, no matter what it takes.", next: 1, key: "force" },
+          { text: "Talk to her gently. Tell her your own secrets first. Coax her.", next: 1, key: "gentle" },
+          { text: "Leave her alone. You know what it feels like to be cornered. Don't be the one doing it.", next: 1, key: "leave" }
+        ]
+      },
+      {
+        scenes: {
+          force: "You hurt her. She cries but doesn't speak. The harder you push, the more silent she becomes — and you realize you're trying to break her in a way that someone tried to break you. You leave the bathroom shaking, with nothing accomplished except a new shame.",
+          gentle: "You tell her about No-Name Aunt. About your mother cutting your tongue. About the ghosts in the laundry. She still doesn't speak. But she takes your hand for a second before she leaves, and you understand silence is sometimes the only language two people have.",
+          leave: "You walk out. You let her have her silence. You realize your mother's voice in your head — the one telling you to make her speak — isn't the only voice you have to listen to."
+        },
+        prompt: "You get sick after the bathroom. Eighteen months in bed. When you come back to the world, your mother tells you Moon Orchid is coming from China to confront her bigamist husband. Your mother wants you to go along.",
+        options: [
+          { text: "Go. Witness it. Whatever happens, you'll know more than you knew.", next: 2, key: "go" },
+          { text: "Refuse. Stay home. You have your own life to figure out.", next: 2, key: "stay" },
+          { text: "Try to talk Moon Orchid out of going at all. Save her from the confrontation.", next: 2, key: "intervene" }
+        ]
+      },
+      {
+        scenes: {
+          go: "You go. You watch Moon Orchid lose her mind in front of her husband's office. You watch your mother's plan fail. You learn that the talk-stories aren't always survival — sometimes they're just stories, and the world doesn't bend to them.",
+          stay: "You stay home. Moon Orchid goes without you. She comes back broken. You hear it secondhand. You tell yourself you saved yourself something, but you suspect what you saved was an opportunity to know your aunt before she was lost.",
+          intervene: "You try to talk Moon Orchid out of it. She doesn't speak enough English to fully understand you. Your mother overrides you. You realize there are things you can't stop just by knowing they're a bad idea."
+        },
+        prompt: "You're a teenager. You make a list of two hundred things you've kept secret from your mother. You decide tonight is the night to tell her some of them. Final choice:",
+        options: [
+          { text: "Tell her the list. All of it. Break the silence completely.", ending: "maxine_speak" },
+          { text: "Tell her one thing — the most important one — and see what happens.", ending: "maxine_one" },
+          { text: "Burn the list. Some things are yours alone. Silence can be a choice, not a wound.", ending: "maxine_burn" }
+        ]
+      }
+    ],
+    endings: {
+      maxine_speak: {
+        title: "Two Hundred Things",
+        text: "You tell her. She tells you to stop. You don't stop. The fight is bigger than any fight you've had. At the end, you understand: you were never going to be the silent girl in the bathroom. You were always going to be the one who eventually had to speak, because your mother's talk-stories had filled you up too much for you to stay quiet. Kingston ends the book on a song — Ts'ai Yen's, sung in captivity. You sing yours. It translates well."
+      },
+      maxine_one: {
+        title: "One Thing",
+        text: "You tell her one. The right one. She listens. She doesn't agree, but she listens. You realize that breaking silence doesn't have to mean breaking everything. The other one hundred and ninety-nine you'll tell over years, in pieces, some never. Speech turns out not to be a single act but a practice. You'll be practicing the rest of your life."
+      },
+      maxine_burn: {
+        title: "The Match",
+        text: "You burn the list. You decide silence isn't always violence done to you — sometimes it's a thing you keep, a private country. Your mother never knows the two hundred things. You become a writer instead, and you let the words go to strangers who can carry them better. Kingston wrote the book. So did you. The list became a chapter."
+      }
+    }
+  },
+
+  fa_mu_lan: {
+    name: "Fa Mu Lan",
+    book: "woman_warrior",
+    description: "The woman warrior of the talk-stories: trained to avenge a village",
+    intro: "You are seven years old when the bird leads you up the mountain. The old man and old woman are waiting. They will train you for fifteen years to avenge your village. The training is hunger, cold, the names of every star, the silence of trees. When you come down the mountain you will be a woman, an army, a sword with a body around it. Or — you could not go.",
+    decisions: [
+      {
+        prompt: "The bird is at the edge of the village. Your parents are inside. Your village is hungry. The barons take everything. The bird is waiting for you to follow.",
+        options: [
+          { text: "Follow the bird. Climb the mountain. Become what the village needs.", next: 1, key: "follow" },
+          { text: "Stay with your parents. They are old. The village is not your only obligation.", next: 1, key: "stay" },
+          { text: "Follow, but tell yourself you'll come back early if it's too hard.", next: 1, key: "hedge" }
+        ]
+      },
+      {
+        scenes: {
+          follow: "You follow the bird. The mountain is colder than you imagined. The old man shows you the gourd; in it you see your village suffering, your parents aging, your future husband marrying someone else, all the years you are giving up. You stay anyway.",
+          stay: "You stay. The bird flies away alone. The barons come the next spring and take more. Your father is killed. You bury him. You will never become the warrior. But you stayed for the man who needed you to. There is more than one kind of duty.",
+          hedge: "You follow the bird. But on the mountain you keep one eye on the path home. The old man notices. He says: a sword that thinks about the scabbard cannot cut. You don't fully understand him, but you know your training will be incomplete."
+        },
+        prompt: "Years pass. The training is done. The old man and old woman send you home. Your parents carve characters of revenge into your back — every grievance the village has suffered. The army gathers around you.",
+        options: [
+          { text: "Lead the army. March on the capital. Kill the emperor and the barons.", next: 2, key: "march" },
+          { text: "Lead the army back to your village only. Drive the local baron out. Don't overreach.", next: 2, key: "village" },
+          { text: "Disband the army. Use the training quietly. Become a healer, not a sword.", next: 2, key: "disband" }
+        ]
+      },
+      {
+        scenes: {
+          march: "You march. You take cities. The carvings on your back never close. You become legend before you are thirty. But every village you liberate looks at you with a fear underneath the gratitude — they have seen what a woman with a sword can do, and they don't know if you'll stop.",
+          village: "You take the local baron. You hang him in his own courtyard. The villagers cheer. You hand the lands back to the families who worked them. You go home and live as a daughter again. The carvings on your back ache when it rains.",
+          disband: "You disband the army. You use the herbs the old woman taught you. You heal villagers no one else would touch. The barons still take what they take. Some nights you wonder if you betrayed the carvings. Some nights you know you didn't."
+        },
+        prompt: "The work is done — by sword, by retreat, by herbs. You are a grown woman. The talk-story is being told. Final choice for how the legend ends:",
+        options: [
+          { text: "Reveal you are a woman. Let the story be told true.", ending: "fa_reveal" },
+          { text: "Stay disguised. Let history record a male warrior. Protect the next girl from the cost.", ending: "fa_hide" },
+          { text: "Train another girl. Pass it on. The story doesn't end with you.", ending: "fa_pass" }
+        ]
+      }
+    ],
+    endings: {
+      fa_reveal: {
+        title: "The Carvings",
+        text: "You let them see. The carvings on your back, the body underneath the armor. The men of the army are stunned. Some are angry. Some kneel. The story enters the talk-stories whole — that the warrior was a woman, that her parents wrote on her, that revenge had a daughter's face. Kingston's mother told this story to a girl in California. The girl wrote it down. The reveal goes all the way."
+      },
+      fa_hide: {
+        title: "The Helmet",
+        text: "You keep the helmet on. The story records a man. You go home, marry, raise children, never tell. But you know. You teach your daughter the herbs. You teach your son nothing extra. When you die, the carvings on your back are buried with you, and only the gods read them. The talk-story your descendants tell will be missing one thing — but the woman who lived it knew, and that, you decide, is enough."
+      },
+      fa_pass: {
+        title: "The Bird",
+        text: "You find a girl in a village. You send a bird. She follows. You become the old woman on the mountain. The training continues. The carvings continue. Every generation, a woman warrior, a village avenged, a story told. You are no longer a person; you are a position, a role, a thing the talk-stories require. You hate this and love it both. The bird flies on."
+      }
+    }
+  },
+
+  brave_orchid: {
+    name: "Brave Orchid",
+    book: "woman_warrior",
+    description: "The mother — doctor in China, laundress in America, ghost-fighter",
+    intro: "You are at the To Keung School of Midwifery. You are one of the only women being trained as a doctor. The other students refuse to sleep in the haunted dormitory. The Sitting Ghost is in there, they say — it crushes you in your sleep, takes the air out of you, leaves you dead by morning. They won't go in. You are the one they expect to face it. You don't know yet you are also the woman who will, decades later, run a laundry in California and tell your daughter every story you ever lived.",
+    decisions: [
+      {
+        prompt: "The night of the Sitting Ghost. The dormitory is dark. The other students are watching from the window of the next building.",
+        options: [
+          { text: "Go in alone. Carry no weapon. Face the ghost with words.", next: 1, key: "alone" },
+          { text: "Go in with a torch and a knife. Be ready to fight.", next: 1, key: "armed" },
+          { text: "Refuse. Tell them ghosts are superstition. Sleep in your own bed.", next: 1, key: "refuse" }
+        ]
+      },
+      {
+        scenes: {
+          alone: "You go in. The Sitting Ghost comes at midnight. It is heavy on your chest. You speak to it. You tell it your name, your village, your training. You shame it. You stay alive until dawn. The students gather oil and burn the corner of the room where it lived. You are now the woman who fought a ghost and won. The story will follow you to America.",
+          armed: "You go in with a knife. The ghost laughs at the knife. It crushes you anyway. You survive — barely — by speaking, not stabbing. You learn that night that some weapons are useless against some enemies. You will tell your daughter this. She will mostly remember the ghost.",
+          refuse: "You refuse. The students whisper. Your reputation as a fearless woman cracks. Another student goes in and is found dead in the morning, or so the talk says. You tell yourself it was their weak spirit. But you know, all the way to America, what you didn't do."
+        },
+        prompt: "Your husband sends for you from America. You leave China, leave your medical practice, leave the dead babies you buried and the live ones you delivered. You arrive in California. You are no longer a doctor. You run a laundry.",
+        options: [
+          { text: "Make peace with it. Tell your American children the old stories so they know who you were.", next: 2, key: "stories" },
+          { text: "Try to practice medicine in secret — herbs, midwifery, in the Chinatown back rooms.", next: 2, key: "secret" },
+          { text: "Bury the past. Be the laundress your children think you are. Don't burden them with China.", next: 2, key: "bury" }
+        ]
+      },
+      {
+        scenes: {
+          stories: "You tell them. The Sitting Ghost. No-Name Aunt. The babies you delivered with your hands. Fa Mu Lan. Your daughter Maxine takes the stories in like food and like poison, both. She doesn't know which is which. Decades later she will write them down.",
+          secret: "You set up a back-room practice. You deliver babies in apartments above the laundry. You're never caught, but you're never paid much either. Your American children see you tired and don't understand why. You can't fully tell them.",
+          bury: "You don't tell them. You become only the woman with the iron, the woman with the lectures about food, the woman they don't know. They will spend their lives trying to find out who you were before. Some questions they'll never get to ask."
+        },
+        prompt: "Your sister Moon Orchid arrives from Hong Kong. You've been planning this for years — she will confront her husband, the doctor in Los Angeles, who took an American wife and forgot her. Final choice:",
+        options: [
+          { text: "Take her to confront him. Right is right. He owes her a life.", ending: "brave_confront" },
+          { text: "Don't take her. She isn't strong enough. Let her live with you, quietly.", ending: "brave_protect" },
+          { text: "Send her back to Hong Kong. America will break her. Save her from yourself.", ending: "brave_return" }
+        ]
+      }
+    ],
+    endings: {
+      brave_confront: {
+        title: "Los Angeles",
+        text: "You take her. She breaks in front of his office building. He gives her a perfunctory dinner and a one-room apartment. Moon Orchid loses her mind within a year. She dies in a state hospital. You spend the rest of your life knowing your sense of justice cost your sister her last sane years. The Sitting Ghost was easier. Some ghosts you only meet by trying to do right."
+      },
+      brave_protect: {
+        title: "The Spare Room",
+        text: "You let her stay. She lives with you, helps in the laundry, never confronts anyone. She is small and gentle and afraid of the freeway. She lives years longer than she would have. She never gets her husband back, but she also never loses herself. You learn, late, that protection is sometimes worth more than justice. You don't tell Moon Orchid this. You let her think it was her own decision."
+      },
+      brave_return: {
+        title: "The Boat Back",
+        text: "You put her on the ship. She cries. You cry. She goes back to Hong Kong, to the daughter and the small life. She lives. She never confronts him. You wonder for the rest of your life if you stole her chance or saved it. The answer is probably both. The Sitting Ghost taught you to face things. America is teaching you that not everyone can."
+      }
+    }
+  },
+
+  moon_orchid: {
+    name: "Moon Orchid",
+    book: "woman_warrior",
+    description: "The aunt from Hong Kong, summoned to claim her bigamist husband",
+    intro: "You have lived in Hong Kong on his money for thirty years. Your daughter is grown. Your sister Brave Orchid writes from California: come, claim your husband, he has another wife but you are the first wife and that means something. You don't speak English. You don't know America. You are sixty-eight years old. The plane ticket is waiting.",
+    decisions: [
+      {
+        prompt: "The decision to come at all. Your daughter says: don't go. Your sister says: come. The money he sends has been enough. But your sister's letters are insistent.",
+        options: [
+          { text: "Go. Your sister knows America. She will guide you.", next: 1, key: "go" },
+          { text: "Stay in Hong Kong. The money is enough. The man is not.", next: 1, key: "stay" },
+          { text: "Go, but only to see your sister. Don't confront him. Just visit.", next: 1, key: "visit" }
+        ]
+      },
+      {
+        scenes: {
+          go: "You go. You arrive in California with three suitcases and no English. Your sister is bigger and louder than you remembered. She has plans. The plans have always been the plans. You feel small in her house but you feel something happening for the first time in thirty years.",
+          stay: "You stay. Your sister sends three more letters, then stops. The money continues to arrive. You die in Hong Kong at eighty-two without ever seeing him again. Some lives are quieter for being uncrossed by oceans. You don't know if you missed something. You suspect you did. But suspicion isn't loss.",
+          visit: "You go. You tell your sister, firmly, you are only here to visit. She nods. She agrees. She has no intention of letting it stay a visit."
+        },
+        prompt: "Your sister has located him — a doctor in Los Angeles, with the second wife and grown American children. The plan is to go to his office. Confront him. Claim what is yours.",
+        options: [
+          { text: "Go through with it. Walk into his office.", next: 2, key: "office" },
+          { text: "Insist on a phone call first. Don't ambush him.", next: 2, key: "call" },
+          { text: "Refuse the whole plan. Tell your sister you've changed your mind.", next: 2, key: "refuse" }
+        ]
+      },
+      {
+        scenes: {
+          office: "You go. The Los Angeles freeways terrify you. The office is glass. He comes out and looks at you like he's looking at a photograph he doesn't remember taking. He says: who is this old woman. Brave Orchid says: your wife.",
+          call: "You make him call. He is polite, distant. He invites you to dinner — once. He sends a check. He never sees you again after. You preserved something — your dignity, perhaps — but the confrontation your sister wanted didn't happen, and she will not forgive you for the smallness of it.",
+          refuse: "You tell your sister no. She is furious. She says you owe him a confrontation. You say you owe yourself peace. The fight is the worst of your life. But you go back to her spare room and you sleep, and in the morning, you are still yourself."
+        },
+        prompt: "After everything — the confrontation, the call, the refusal — you have to choose what to do with the rest of your life. Final choice:",
+        options: [
+          { text: "Stay in California with Brave Orchid. Try to build something American.", ending: "moon_stay" },
+          { text: "Return to Hong Kong. The plane lands. Your daughter meets you. Resume your life.", ending: "moon_return" },
+          { text: "Lose yourself. The America you came to was too much. Drift into the talk-story your sister will tell.", ending: "moon_drift" }
+        ]
+      }
+    ],
+    endings: {
+      moon_stay: {
+        title: "The Spare Room",
+        text: "You stay. You learn ten English words. You help in the laundry. You become small in the corner of your sister's life, but you are still alive, still yourself, still a woman who came across an ocean for a reason and chose to stay even when the reason failed. Your nieces grow up around you. One of them — Maxine — watches you closely. She will write about you, in a way, decades later. You will not read the book. But she sees you, and that, in the end, is what you came for."
+      },
+      moon_return: {
+        title: "The Plane Back",
+        text: "You go home. Your daughter meets you at Kai Tak. You don't tell her everything. You tell her enough. You resume your life. The man in California sends checks until he doesn't. You die at eighty-two in your own bed, in the city where you understood the language. America was a thing that happened to you. Hong Kong was your life. Your sister's plan was hers, not yours. You finally understood the difference, and you went home."
+      },
+      moon_drift: {
+        title: "The Hospital",
+        text: "Kingston wrote your ending: the state hospital, the slow loss, the confusion. You see Mexicans coming through the window. You see your sister but call her by the wrong name. You die in a place full of women whose languages no one understood. The talk-story will say America broke you. The truth is harder — your sister's love and your husband's neglect together broke you. Brave Orchid will tell the story to her daughters, and they will be more careful. Your loss becomes their lesson. Some ghosts work that way."
+      }
+    }
+  }
+};
+
+// =====================================================================
+// APP STATE & RENDERING
+// =====================================================================
+
+const state = {
+  view: "books",       // books | characters | story | ending
+  bookId: null,
+  charId: null,
+  decisionIndex: 0,
+  pathKey: null        // tracks which scene branch the player chose
+};
+
+const app = document.getElementById("app");
+
+function render() {
+  app.innerHTML = "";
+  if (state.view === "books") renderBooks();
+  else if (state.view === "characters") renderCharacters();
+  else if (state.view === "story") renderStory();
+  else if (state.view === "ending") renderEnding();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function renderBooks() {
+  app.innerHTML = `
+    <h1>Choices in the Margins</h1>
+    <p class="subtitle">A literary pick-your-own-adventure: make the decisions the characters faced.</p>
+    <h2>Choose a Book</h2>
+    <div class="grid"></div>
+    <p class="footer-note">Each story stays inside its own book — characters do not cross over.<br/>Branches follow the canonical decision points of the source text.</p>
+  `;
+  const grid = app.querySelector(".grid");
+  for (const [id, book] of Object.entries(BOOKS)) {
+    const btn = document.createElement("button");
+    btn.className = "book-btn";
+    btn.innerHTML = `${book.title}<span class="book-author">${book.author}</span>`;
+    btn.title = book.description;
+    btn.onclick = () => { state.bookId = id; state.view = "characters"; render(); };
+    grid.appendChild(btn);
+  }
+}
+
+function renderCharacters() {
+  const book = BOOKS[state.bookId];
+  app.innerHTML = `
+    <p class="breadcrumb">${book.title} — ${book.author}</p>
+    <h1>${book.title}</h1>
+    <p class="subtitle">${book.description}</p>
+    <h2>Choose a Character</h2>
+    <div class="grid"></div>
+    <div class="nav"><button id="back">← Back to Books</button></div>
+  `;
+  const grid = app.querySelector(".grid");
+  for (const charId of book.characters) {
+    const c = CHARACTERS[charId];
+    const btn = document.createElement("button");
+    btn.className = "char-btn";
+    btn.innerHTML = `${c.name}<span class="char-desc">${c.description}</span>`;
+    btn.onclick = () => {
+      state.charId = charId;
+      state.decisionIndex = 0;
+      state.pathKey = null;
+      state.view = "story";
+      render();
+    };
+    grid.appendChild(btn);
+  }
+  app.querySelector("#back").onclick = () => { state.view = "books"; render(); };
+}
+
+function renderStory() {
+  const c = CHARACTERS[state.charId];
+  const book = BOOKS[c.book];
+  const decision = c.decisions[state.decisionIndex];
+
+  // Compose the scene text. First decision uses character intro.
+  // Subsequent decisions use the scene that matches the previous pathKey.
+  let sceneText = "";
+  if (state.decisionIndex === 0) {
+    sceneText = c.intro;
+  } else if (decision.scenes && state.pathKey && decision.scenes[state.pathKey]) {
+    sceneText = decision.scenes[state.pathKey];
+  }
+
+  const paragraphs = sceneText.split("\n").filter(Boolean).map(p => `<p>${p}</p>`).join("");
+
+  app.innerHTML = `
+    <p class="breadcrumb">${book.title} — ${c.name} — Decision ${state.decisionIndex + 1} of ${c.decisions.length}</p>
+    <div class="scene">
+      <span class="scene-label">${state.decisionIndex === 0 ? "The Situation" : "What Happened"}</span>
+      ${paragraphs}
+    </div>
+    <div class="scene">
+      <span class="scene-label">Your Choice</span>
+      <p>${decision.prompt}</p>
+    </div>
+    <div class="grid" id="choices"></div>
+    <div class="nav">
+      <button id="restart">↺ Start Over</button>
+      <button id="newchar">← Different Character</button>
+    </div>
+  `;
+  const choicesDiv = app.querySelector("#choices");
+  for (const opt of decision.options) {
+    const btn = document.createElement("button");
+    btn.className = "choice-btn";
+    btn.textContent = opt.text;
+    btn.onclick = () => {
+      if (opt.ending) {
+        state.endingKey = opt.ending;
+        state.view = "ending";
+      } else {
+        state.pathKey = opt.key;
+        state.decisionIndex = opt.next;
+        state.view = "story";
+      }
+      render();
+    };
+    choicesDiv.appendChild(btn);
+  }
+  app.querySelector("#restart").onclick = () => {
+    state.view = "books"; state.bookId = null; state.charId = null;
+    state.decisionIndex = 0; state.pathKey = null;
+    render();
+  };
+  app.querySelector("#newchar").onclick = () => {
+    state.view = "characters"; state.charId = null;
+    state.decisionIndex = 0; state.pathKey = null;
+    render();
+  };
+}
+
+function renderEnding() {
+  const c = CHARACTERS[state.charId];
+  const book = BOOKS[c.book];
+  const ending = c.endings[state.endingKey];
+  const paragraphs = ending.text.split("\n").filter(Boolean).map(p => `<p>${p}</p>`).join("");
+  app.innerHTML = `
+    <p class="breadcrumb">${book.title} — ${c.name} — Ending</p>
+    <div class="scene ending">
+      <span class="scene-label">Ending</span>
+      <div class="ending-title">${ending.title}</div>
+      ${paragraphs}
+    </div>
+    <div class="nav">
+      <button id="retry">↺ Replay ${c.name}</button>
+      <button id="newchar">Try Another Character</button>
+      <button id="newbook">Choose Another Book</button>
+    </div>
+  `;
+  app.querySelector("#retry").onclick = () => {
+    state.view = "story"; state.decisionIndex = 0; state.pathKey = null;
+    render();
+  };
+  app.querySelector("#newchar").onclick = () => {
+    state.view = "characters"; state.charId = null;
+    state.decisionIndex = 0; state.pathKey = null;
+    render();
+  };
+  app.querySelector("#newbook").onclick = () => {
+    state.view = "books"; state.bookId = null; state.charId = null;
+    state.decisionIndex = 0; state.pathKey = null;
+    render();
+  };
+}
+
+render();
+</script>
+</body>
+</html>
